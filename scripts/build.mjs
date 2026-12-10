@@ -1,5 +1,5 @@
 // Static site builder: 3 API calls per run, writes ./dist. Zero dependencies (Node 18+).
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm, copyFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const SITE_URL = (process.env.SITE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
@@ -125,7 +125,7 @@ async function notify(items) {
   for (const g of items.slice(0, 5)) {
     const text = `FREE: ${g.title} (${g.platforms})${g.worth && g.worth !== 'N/A' ? ` worth ${g.worth}` : ''}\n${g.open_giveaway_url}\nVia ${SITE_URL}`;
     const calls = [];
-    if (DISCORD_WEBHOOK) calls.push(fetch(DISCORD_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: text }) }));
+    if (DISCORD_WEBHOOK) calls.push(fetch(DISCORD_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: text, username: SITE_NAME, avatar_url: `${SITE_URL}/avatar.png` }) }));
     if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) calls.push(fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text }) }));
     for (const r of await Promise.allSettled(calls)) if (r.status === 'rejected' || !r.value.ok) console.warn('notify failed', r.reason ?? r.value.status);
     await new Promise((r) => setTimeout(r, 1500)); // stay under webhook rate limits
@@ -151,6 +151,7 @@ async function main() {
     await writeFile(out + p.path + 'index.html', p.html);
   }
   await writeFile(out + 'sitemap.xml', sitemap(pages));
+  await copyFile(fileURLToPath(new URL('../brand/avatar.png', import.meta.url)), out + 'avatar.png');
   await writeFile(out + 'robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
   const ids = giveaways.map((g) => g.id);
   await writeFile(out + 'posted.json', JSON.stringify({ ids }));
