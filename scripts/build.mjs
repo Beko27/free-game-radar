@@ -154,7 +154,8 @@ async function main() {
   await writeFile(out + 'robots.txt', `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}/sitemap.xml\n`);
   const ids = giveaways.map((g) => g.id);
   await writeFile(out + 'posted.json', JSON.stringify({ ids }));
-  const fresh = newIds(await previousIds(), ids);
+  const newest = [...giveaways].sort((a, b) => b.published_date.localeCompare(a.published_date))[0];
+  const fresh = process.env.TEST_POST === '1' ? [newest.id] : newIds(await previousIds(), ids); // TEST_POST: send newest giveaway once
   if (fresh.length) await notify(giveaways.filter((g) => fresh.includes(g.id)));
   console.log(`built ${pages.length} pages, ${giveaways.length} giveaways, ${deals.length} deals, ${f2p.length} f2p, ${fresh.length} new to post`);
 }

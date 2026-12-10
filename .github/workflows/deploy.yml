@@ -2,6 +2,8 @@ name: build-and-deploy
 on:
   schedule: [{ cron: '0 */6 * * *' }] # 4 runs/day = 12 API calls/day total
   workflow_dispatch:
+    inputs:
+      test_post: { description: 'Send the newest giveaway to Discord/Telegram once', type: boolean, default: false }
   push: { branches: [main] }
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
@@ -20,6 +22,7 @@ jobs:
           SITE_NAME: ${{ vars.SITE_NAME }}
           CONTACT: ${{ vars.CONTACT }}
           AD_SNIPPET: ${{ vars.AD_SNIPPET }}
+          TEST_POST: ${{ inputs.test_post && '1' || '' }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
