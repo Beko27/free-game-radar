@@ -33,3 +33,8 @@ test('render adds f2p game and genre pages', () => {
   const paths = render({ giveaways: [g('A', 'PC')], deals: [d], stores: new Map(), f2p: [f] }).map((p) => p.path);
   assert.ok(paths.includes('/games/7-foo-b/') && paths.includes('/genre/mmorpg/') && paths.includes('/games/'));
 });
+
+test('BASE prefixes internal links', () => {
+  const html = render({ giveaways: [g('A', 'PC')], deals: [d], stores: new Map() })[0].html;
+  assert.match(html, /href="\/deals\/"/); // default SITE_URL is a root domain
+});
